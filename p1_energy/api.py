@@ -364,6 +364,10 @@ def create_app(
             "auth_enabled": cfg.auth_enabled,
             "p1": live_p1,
             "current_price": forecast["current"],
+            "best_window_2h": forecast["best_window_2h"],
+            "avg_today_all_in": forecast["avg_today_all_in"],
+            "min_all_in": forecast["min_all_in"],
+            "max_all_in": forecast["max_all_in"],
             "today": {
                 "date": today_str,
                 "elec_kwh": round(today_elec_kwh, 2),
@@ -828,8 +832,21 @@ def create_app(
         )
         with db_session(cfg.db_target) as conn:
             meta = get_all_meta(conn)
+            row_counts = {
+                "hourly_usage": int(
+                    conn.execute("SELECT COUNT(*) FROM hourly_usage").fetchone()[0]
+                ),
+                "spot_prices": int(
+                    conn.execute("SELECT COUNT(*) FROM spot_prices").fetchone()[0]
+                ),
+                "contracts": int(
+                    conn.execute("SELECT COUNT(*) FROM contracts").fetchone()[0]
+                ),
+            }
         cloud_mode = not cfg.ha_db_path.exists()
         info["cloud_mode"] = cloud_mode
+        info["db_engine"] = "PostgreSQL" if cfg.is_postgres else "SQLite"
+        info["row_counts"] = row_counts
         if cfg.ha_backups_dir.exists():
             info["home_assistant_backups"] = inspect_ha_backups(cfg.ha_backups_dir)
         elif meta.get("pushed_ha_backups"):

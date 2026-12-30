@@ -18,7 +18,7 @@ LOGIN_PAGE_HTML = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Enter Network Password — P1 Energy 98</title>
+  <title>Sign In — P1 Energy</title>
   <style>
     * { box-sizing: border-box; border-radius: 0; }
     body {
@@ -91,8 +91,8 @@ LOGIN_PAGE_HTML = """<!DOCTYPE html>
       </svg>
       <div class="form-col">
         <p>
-          Type your password to access <strong>P1 Energy 98</strong>
-          (NL Dynamic vs Contract Monitor).
+          Type your password to access <strong>P1 Energy</strong>
+          (NL Dynamic &amp; Contract Monitor).
         </p>
         <div class="err" id="err">Access denied: incorrect password.</div>
         <form id="login-form">
