@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P1 Energy 98 — NL Dynamic vs Contract</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="desktop">
+    <div class="window-frame" id="main-window">
+      <header class="titlebar">
+        <div class="titlebar-left">
+          <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="1" y="1" width="14" height="14" fill="#c0c0c0" stroke="#000"/>
+            <rect x="3" y="3" width="10" height="5" fill="#008080"/>
+            <rect x="4" y="4" width="3" height="3" fill="#ffff00"/>
+            <rect x="8" y="4" width="4" height="3" fill="#00ff00"/>
+            <rect x="3" y="10" width="10" height="3" fill="#000080"/>
+            <rect x="4" y="11" width="2" height="1" fill="#ffffff"/>
+          </svg>
+          <span>P1 Energy 98 - [NL Dynamic vs Contract Monitor]</span>
+        </div>
+        <div class="win-controls">
+          <button type="button" class="win-btn" id="btn-min" title="Minimize">_</button>
+          <button type="button" class="win-btn" id="btn-max" title="Maximize">□</button>
+          <button type="button" class="win-btn" id="btn-close-win" title="Close">×</button>
+        </div>
+      </header>
+
+      <div class="menubar">
+        <button type="button" class="menu-item" data-jump-tab="monthly"><u>O</u>verview</button>
+        <button type="button" class="menu-item" data-jump-tab="spot"><u>P</u>rices</button>
+        <button type="button" class="menu-item" data-jump-tab="contracts"><u>C</u>ontracts</button>
+        <button type="button" class="menu-item" data-jump-tab="backups"><u>B</u>ackups</button>
+        <span class="menu-spacer"></span>
+        <button type="button" class="menu-item" id="btn-sync">↻ Sync Now</button>
+        <button type="button" class="menu-item hidden" id="btn-logout">Sign Out</button>
+      </div>
+
+      <div class="window-body">
+        <fieldset class="groupbox contract-banner" id="contract-banner">
+          <legend>Active Contract Period</legend>
+          <div class="banner-row">
+            <div class="banner-info">
+              <div class="banner-title">
+                <span class="type-tag" id="banner-type">DYNAMIC</span>
+                <strong id="banner-name">Loading…</strong>
+                <span class="muted" id="banner-supplier"></span>
+              </div>
+              <div class="banner-meta" id="banner-period-meta">Reading active contract…</div>
+              <div class="win-progress hidden" id="banner-progress-track">
+                <div class="win-progress-fill" id="banner-progress-fill"></div>
+              </div>
+            </div>
+            <div class="banner-actions">
+              <button class="btn" type="button" id="btn-end-switch">End &amp; Switch…</button>
+              <button class="btn" type="button" data-jump-tab="contracts">Manage…</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <div id="global-warning" class="warn-banner hidden"></div>
+
+        <fieldset class="groupbox controls-bar">
+          <legend>View Options</legend>
+          <div class="controls-row">
+            <div class="control-item">
+              <span class="control-label">Scope:</span>
+              <div class="btn-group" id="scope-toggle">
+                <button type="button" class="btn active" data-scope="elec">Electricity</button>
+                <button type="button" class="btn" data-scope="both">Elec + Gas</button>
+                <button type="button" class="btn" data-scope="gas">Gas</button>
+              </div>
+            </div>
+            <div class="control-item">
+              <span class="control-label">Basis:</span>
+              <div class="btn-group" id="bill-toggle">
+                <button type="button" class="btn active" data-bill="supplier">Supplier Basis</button>
+                <button type="button" class="btn" data-bill="full_bill">Full NL Bill</button>
+              </div>
+            </div>
+            <div class="control-item control-grow">
+              <label class="control-label" for="compare-select">Compare Against:</label>
+              <select id="compare-select" class="win-select"></select>
+            </div>
+          </div>
+        </fieldset>
+
+        <nav class="prop-tabs" role="tablist">
+          <button class="tab active" data-tab="monthly" type="button">Monthly</button>
+          <button class="tab" data-tab="daily" type="button">Daily</button>
+          <button class="tab" data-tab="yearly" type="button">Yearly</button>
+          <button class="tab" data-tab="spot" type="button">Spot NL</button>
+          <button class="tab" data-tab="contracts" type="button">Contracts &amp; History</button>
+          <button class="tab" data-tab="backups" type="button">Backups</button>
+        </nav>
+
+        <main class="tab-pane">
+          <!-- MONTHLY -->
+          <section class="tab-panel active" id="panel-monthly">
+            <div class="kpi-grid" id="monthly-kpis"></div>
+            <fieldset class="groupbox">
+              <legend>Monthly Cost Comparison (Click bar or row for daily view)</legend>
+              <div class="panel-toolbar">
+                <div class="btn-group" id="monthly-chart-mode">
+                  <button type="button" class="btn btn-sm active" data-mode="cost">Cost (EUR)</button>
+                  <button type="button" class="btn btn-sm" data-mode="usage">Usage</button>
+                </div>
+                <div class="legend" id="monthly-legend"></div>
+                <span class="menu-spacer"></span>
+                <a class="btn btn-sm" id="monthly-csv-link" href="/api/export/csv?granularity=monthly">Export CSV…</a>
+              </div>
+              <div class="chart-well" id="monthly-chart"></div>
+            </fieldset>
+            <fieldset class="groupbox">
+              <legend>Monthly Summary Table</legend>
+              <div class="listview">
+                <table class="data-table" id="monthly-table"></table>
+              </div>
+            </fieldset>
+          </section>
+
+          <!-- DAILY -->
+          <section class="tab-panel" id="panel-daily">
+            <div class="panel-toolbar">
+              <label for="daily-month-select" class="control-label">Period:</label>
+              <select id="daily-month-select" class="win-select win-select-sm"></select>
+              <div class="btn-group" id="daily-chart-mode">
+                <button type="button" class="btn btn-sm active" data-mode="cost">Cost (EUR)</button>
+                <button type="button" class="btn btn-sm" data-mode="cumulative">Cumulative Delta</button>
+                <button type="button" class="btn btn-sm" data-mode="usage">Usage</button>
+              </div>
+              <span class="menu-spacer"></span>
+              <a class="btn btn-sm" id="daily-csv-link" href="/api/export/csv?granularity=daily">Export CSV…</a>
+            </div>
+            <div class="kpi-grid" id="daily-kpis"></div>
+            <fieldset class="groupbox">
+              <legend id="daily-chart-title">Daily Comparison (Click any day for 24h detail)</legend>
+              <div class="legend" id="daily-legend"></div>
+              <div class="chart-well" id="daily-chart"></div>
+            </fieldset>
+            <fieldset class="groupbox hidden" id="day-drill-card">
+              <legend id="day-drill-title">Hourly Drill-Down</legend>
+              <div class="panel-toolbar">
+                <span class="muted" id="day-drill-sub"></span>
+                <div class="legend">
+                  <span><i class="sw sw-active"></i>Usage</span>
+                  <span><i class="sw sw-line-dyn"></i>Active EUR/unit</span>
+                  <span><i class="sw sw-line-comp"></i>Compare EUR/unit</span>
+                </div>
+                <span class="menu-spacer"></span>
+                <button class="btn btn-sm" type="button" id="close-day-drill">Close</button>
+              </div>
+              <div class="chart-well chart-well-sm" id="day-drill-chart"></div>
+            </fieldset>
+            <fieldset class="groupbox">
+              <legend>Daily Records</legend>
+              <div class="listview">
+                <table class="data-table" id="daily-table"></table>
+              </div>
+            </fieldset>
+          </section>
+
+          <!-- YEARLY -->
+          <section class="tab-panel" id="panel-yearly">
+            <div class="kpi-grid" id="yearly-kpis"></div>
+            <div class="two-col">
+              <fieldset class="groupbox">
+                <legend>Annual Totals &amp; 365-Day Run-Rate</legend>
+                <div class="panel-toolbar">
+                  <span class="muted">Projected from recorded P1 history.</span>
+                  <span class="menu-spacer"></span>
+                  <a class="btn btn-sm" href="/api/export/csv?granularity=yearly">Export CSV…</a>
+                </div>
+                <div class="listview">
+                  <table class="data-table" id="yearly-table"></table>
+                </div>
+                <div class="note-box" id="yearly-projection"></div>
+              </fieldset>
+              <fieldset class="groupbox">
+                <legend>Dutch Bill Breakdown (Active Contract)</legend>
+                <div id="yearly-bill-breakdown" class="breakdown-well"></div>
+              </fieldset>
+            </div>
+          </section>
+
+          <!-- SPOT NL -->
+          <section class="tab-panel" id="panel-spot">
+            <div class="kpi-grid" id="spot-kpis"></div>
+            <fieldset class="groupbox">
+              <legend>EPEX Spot NL — Today &amp; Tomorrow (All-In incl. BTW &amp; EB)</legend>
+              <div class="panel-toolbar">
+                <span class="muted" id="spot-sub"></span>
+                <span class="menu-spacer"></span>
+                <div class="legend">
+                  <span><i class="sw sw-cheap"></i>Cheap / Neg</span>
+                  <span><i class="sw sw-mid"></i>Moderate</span>
+                  <span><i class="sw sw-peak"></i>Peak</span>
+                  <span><i class="sw sw-now"></i>Current</span>
+                </div>
+              </div>
+              <div class="chart-well" id="spot-chart"></div>
+            </fieldset>
+            <div class="two-col" id="spot-windows"></div>
+          </section>
+
+          <!-- CONTRACTS & HISTORY -->
+          <section class="tab-panel" id="panel-contracts">
+            <div id="contract-overlap-box" class="warn-banner hidden"></div>
+
+            <fieldset class="groupbox">
+              <legend>Contract History (Active Timeline &amp; Realized Totals)</legend>
+              <div class="panel-toolbar">
+                <span class="muted">Every active contract period (past, current, upcoming) with actual usage and spend.</span>
+                <span class="menu-spacer"></span>
+                <button class="btn" type="button" id="btn-end-switch-2">End Current &amp; Switch…</button>
+                <button class="btn btn-default" type="button" id="btn-new-contract">Add Contract…</button>
+              </div>
+              <div class="listview">
+                <table class="data-table" id="contract-history-table"></table>
+              </div>
+            </fieldset>
+
+            <fieldset class="groupbox">
+              <legend>Comparison Benchmarks &amp; Fixed Offers</legend>
+              <div class="listview">
+                <table class="data-table" id="comparison-contracts-table"></table>
+              </div>
+            </fieldset>
+
+            <fieldset class="groupbox">
+              <legend>Contract Change Audit Log</legend>
+              <div class="listview listview-short">
+                <table class="data-table" id="audit-log-table"></table>
+              </div>
+            </fieldset>
+
+            <fieldset class="groupbox">
+              <legend>Dutch Energy Tax &amp; Grid Fees (Belastingplan 2025–2027)</legend>
+              <div class="listview">
+                <table class="data-table" id="taxes-table"></table>
+              </div>
+            </fieldset>
+          </section>
+
+          <!-- BACKUPS -->
+          <section class="tab-panel" id="panel-backups">
+            <div class="kpi-grid" id="backup-kpis"></div>
+            <fieldset class="groupbox">
+              <legend>Backup Vault Operations</legend>
+              <div class="panel-toolbar wrap">
+                <button class="btn btn-default" type="button" id="btn-backup-now">Create Backup Now</button>
+                <a class="btn" id="btn-dl-latest" href="/api/backups/download/latest">Download Latest .tar.gz</a>
+                <a class="btn" href="/api/export/csv?granularity=hourly">Export Hourly CSV</a>
+                <a class="btn" href="/api/backups/export-contracts">Export Contracts JSON</a>
+                <label class="btn file-btn">
+                  Restore .tar.gz…
+                  <input type="file" id="restore-file-input" accept=".gz,.tgz" hidden />
+                </label>
+              </div>
+              <div id="backup-policy-sub" class="muted" style="margin-bottom:6px;"></div>
+              <div id="backup-paths" class="meta-kv"></div>
+            </fieldset>
+            <div class="two-col">
+              <fieldset class="groupbox">
+                <legend>Verified Snapshots (SHA-256)</legend>
+                <div class="listview">
+                  <table class="data-table" id="backups-table"></table>
+                </div>
+              </fieldset>
+              <fieldset class="groupbox">
+                <legend>Home Assistant Native Backups</legend>
+                <div id="ha-backup-box" class="breakdown-well"></div>
+              </fieldset>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <footer class="statusbar">
+        <div class="status-cell" id="sb-live">Live: — W</div>
+        <div class="status-cell" id="sb-price">Spot: — EUR/kWh</div>
+        <div class="status-cell" id="sb-today">Today: — kWh · EUR —</div>
+        <div class="status-cell status-grow" id="sync-status-line">Connecting…</div>
+      </footer>
+    </div>
+
+    <div class="taskbar">
+      <button type="button" class="start-btn" id="btn-start">
+        <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="1" y="1" width="6" height="6" fill="#ff0000"/>
+          <rect x="9" y="1" width="6" height="6" fill="#008000"/>
+          <rect x="1" y="9" width="6" height="6" fill="#0000ff"/>
+          <rect x="9" y="9" width="6" height="6" fill="#ffff00"/>
+        </svg>
+        <strong>Start</strong>
+      </button>
+      <div class="task-divider"></div>
+      <div class="task-item active">P1 Energy 98</div>
+      <div class="task-spacer"></div>
+      <div class="tray" id="tray-clock">--:--</div>
+    </div>
+  </div>
+
+  <!-- CONTRACT DIALOG -->
+  <div class="modal-backdrop hidden" id="contract-modal">
+    <div class="modal win-dialog">
+      <div class="titlebar">
+        <div class="titlebar-left"><span id="modal-title">Contract Properties</span></div>
+        <div class="win-controls">
+          <button type="button" class="win-btn" id="modal-close">×</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="preset-row" id="preset-buttons"></div>
+        <form id="contract-form" class="form-grid">
+          <input type="hidden" id="cf-id" />
+          <label>Name:<input type="text" id="cf-name" required /></label>
+          <label>Supplier:<input type="text" id="cf-supplier" /></label>
+          <label>Type:
+            <select id="cf-type">
+              <option value="dynamic">Dynamic (EPEX Spot + Markup)</option>
+              <option value="fixed">Fixed Tariff</option>
+              <option value="variable">Variable Tariff</option>
+            </select>
+          </label>
+          <label>Role:
+            <select id="cf-role">
+              <option value="active">Active Contract Timeline</option>
+              <option value="comparison">Comparison Benchmark</option>
+            </select>
+          </label>
+          <label>Start Date:<input type="date" id="cf-start" required /></label>
+          <label>End Date (blank = open):<input type="date" id="cf-end" /></label>
+          <label>Notice Days:<input type="number" id="cf-notice" min="0" max="365" value="30" /></label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="cf-default-comp" />
+            Default comparison benchmark
+          </label>
+
+          <fieldset class="groupbox full-span" id="cf-dynamic-fields">
+            <legend>Dynamic Markups (incl. 21% BTW)</legend>
+            <div class="form-grid inner">
+              <label>Electricity Markup (EUR/kWh):<input type="number" step="0.0001" id="cf-dyn-e" /></label>
+              <label>Gas Markup (EUR/m³):<input type="number" step="0.0001" id="cf-dyn-g" /></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="groupbox full-span" id="cf-fixed-fields">
+            <legend>Fixed / Variable Rates (incl. 21% BTW)</legend>
+            <div class="form-grid inner">
+              <label>Dal / T1 (EUR/kWh):<input type="number" step="0.0001" id="cf-fix-t1" /></label>
+              <label>Normaal / T2 (EUR/kWh):<input type="number" step="0.0001" id="cf-fix-t2" /></label>
+              <label>Gas (EUR/m³):<input type="number" step="0.0001" id="cf-fix-g" /></label>
+              <label>Feed-in (EUR/kWh):<input type="number" step="0.0001" id="cf-fix-feedin" /></label>
+              <label class="checkbox-label full-span">
+                <input type="checkbox" id="cf-rates-inc-eb" checked />
+                Rates already include Dutch Energiebelasting (all-in)
+              </label>
+            </div>
+          </fieldset>
+
+          <label>Fixed Fee Elec (EUR/mo):<input type="number" step="0.01" id="cf-fee-e" /></label>
+          <label>Fixed Fee Gas (EUR/mo):<input type="number" step="0.01" id="cf-fee-g" /></label>
+          <label>Welcome Bonus (EUR total):<input type="number" step="1" id="cf-bonus" /></label>
+          <label class="full-span">Notes:<input type="text" id="cf-notes" /></label>
+
+          <div class="modal-actions full-span">
+            <button class="btn" type="button" id="cf-delete-btn">Delete</button>
+            <span class="menu-spacer"></span>
+            <button class="btn btn-default" type="submit">OK</button>
+            <button class="btn" type="button" id="cf-cancel-btn">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="chart-tooltip" class="tooltip hidden"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

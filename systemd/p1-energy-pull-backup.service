@@ -1,0 +1,11 @@
+[Unit]
+Description=Trigger and pull verified p1-energy backup from Railway to Pi
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Projects/p1-energy
+ExecStart=%h/Projects/p1-energy/.venv/bin/python -m p1_energy.pi_agent --pull-backup
+Nice=15
+IOSchedulingClass=idle

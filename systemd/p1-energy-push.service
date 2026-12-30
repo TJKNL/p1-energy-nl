@@ -1,0 +1,11 @@
+[Unit]
+Description=Push Home Assistant P1 meter deltas to p1-energy on Railway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Projects/p1-energy
+ExecStart=%h/Projects/p1-energy/.venv/bin/python -m p1_energy.pi_agent --push
+Nice=15
+IOSchedulingClass=idle
